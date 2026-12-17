@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import Icon from './components/Icon.jsx';
 import Popup from './components/Popup.jsx';
-import { Verse } from './components/Cards.jsx';
 import Today from './pages/Today.jsx';
 import Duas from './pages/Duas.jsx';
+import Topics from './pages/Topics.jsx';
 import Timing from './pages/Timing.jsx';
 import Qibla from './pages/Qibla.jsx';
 import { buildDay } from './lib/islamic.js';
@@ -26,7 +26,7 @@ export default function App() {
 
 function Site({ data }) {
   const t = data.labels;
-  const { page, popup, openPopup, closePopup } = useRoute();
+  const { page, topic, popup, openPopup, closePopup } = useRoute();
   const now = useNow();
   const [theme, setTheme] = useStored('theme', data.settings.defaultTheme);
   const [scale, setScale] = useStored('textScale', 1);
@@ -53,9 +53,10 @@ function Site({ data }) {
   }, [dark, data]);
 
   useEffect(() => {
-    document.title = `${menu.label} | ${data.site.name}`;
+    const label = data.topics.find((x) => x.id === topic)?.label;
+    document.title = [label, menu.label, data.site.name].filter(Boolean).join(' | ');
     window.scrollTo(0, 0);
-  }, [menu, data]);
+  }, [menu, topic, data]);
 
   const closeMenu = () => {
     setOpen(false);
@@ -96,11 +97,10 @@ function Site({ data }) {
       </aside>
 
       <main key={menu.id}>
-        {menu.type !== 'today' && <header className="page-head"><h1>{menu.label}</h1><p>{menu.intro}</p></header>}
+        {!['today', 'ayat', 'hadis'].includes(menu.type) && <header className="page-head"><h1>{menu.label}</h1><p>{menu.intro}</p></header>}
         {menu.type === 'today' && <Today data={data} day={day} place={loc.gps ? t.myLocation : loc.name} onOpen={openPopup} />}
         {menu.type === 'duas' && <Duas data={data} menu={menu} onOpen={openPopup} />}
-        {menu.type === 'ayat' && data.ayat.map((x) => <Verse key={x.id} item={x} />)}
-        {menu.type === 'hadis' && data.hadis.map((x) => <Verse key={x.id} item={x} />)}
+        {(menu.type === 'ayat' || menu.type === 'hadis') && <Topics data={data} menu={menu} topicId={topic} />}
         {menu.type === 'timing' && <Timing data={data} day={day} loc={loc} setLoc={setLoc} />}
         {menu.type === 'qibla' && <Qibla data={data} loc={loc} setLoc={setLoc} />}
         <footer className="site-foot">{data.site.footer}</footer>

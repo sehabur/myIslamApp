@@ -21,6 +21,7 @@ export function Verse({ item }) {
     <article className="verse">
       {item.arabic && <p className="arabic" lang="ar" dir="rtl">{item.arabic}</p>}
       <p className="verse-meaning">{item.meaning}</p>
+      {item.note && <p className="verse-note">{item.note}</p>}
       <p className="ref">{item.ref}</p>
     </article>
   );

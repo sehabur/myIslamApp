@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
-// Route shape: #/page  or  #/page/dua/<id>  or  #/page/event/<id>.
+// Route shape: #/page, #/page/topic/<id>, #/page/dua/<id> or #/page/event/<id>.
 // The popup is part of the URL, so the phone's back button closes it and a dua can be shared by link.
 const parse = () => {
   const [page = '', kind = '', id = ''] = window.location.hash.replace(/^#\/?/, '').split('/');
-  return { page, popup: kind && id ? { kind, id } : null };
+  if (kind === 'topic') return { page, topic: id, popup: null };
+  return { page, topic: '', popup: kind && id ? { kind, id } : null };
 };
 
 export function useRoute() {

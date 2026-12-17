@@ -8,10 +8,12 @@ function useCompass() {
   const [heading, setHeading] = useState(null);
   const [failed, setFailed] = useState(false);
   const stop = useRef(null);
+  const smooth = useRef(null);
   useEffect(() => () => stop.current?.(), []);
 
   const start = async () => {
     stop.current?.();
+    smooth.current = null;
     setFailed(false);
     const Orientation = window.DeviceOrientationEvent;
     try {
@@ -31,7 +33,12 @@ function useCompass() {
       else return; // a relative angle does not know where north is
       seen = true;
       setFailed(false);
-      setHeading(((h % 360) + 360) % 360);
+      // Sensors jitter by a few degrees; average on the circle so 359° and 1° blend to 0°, not 180°.
+      const r = (h * Math.PI) / 180;
+      const s = smooth.current;
+      smooth.current = s ? { x: s.x * 0.75 + Math.cos(r) * 0.25, y: s.y * 0.75 + Math.sin(r) * 0.25 } : { x: Math.cos(r), y: Math.sin(r) };
+      const deg = (Math.atan2(smooth.current.y, smooth.current.x) * 180) / Math.PI;
+      setHeading(((deg % 360) + 360) % 360);
     };
     const type = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
     window.addEventListener(type, on);
@@ -53,7 +60,10 @@ export default function QiblaPage({ data, loc, setLoc }) {
   const on = heading != null;
   const turn = on ? -heading : 0;
   const offBy = Math.abs(((bearing + turn + 540) % 360) - 180);
-  const aligned = on && offBy < 4;
+  // A wider band to leave than to enter keeps the ring from flickering at the edge.
+  const wasAligned = useRef(false);
+  const aligned = on && offBy < (wasAligned.current ? 7 : 4);
+  wasAligned.current = aligned;
   const hint = aligned ? t.compassAligned : on ? t.compassOn : failed ? t.compassError : t.compassOff;
 
   return (
